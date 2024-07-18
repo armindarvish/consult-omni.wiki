@@ -1,8 +1,9 @@
-#+PROPERTIES: header-args:emacs-lisp :results none :lexical t :mkdirp yes :link yes
 
 #+title: announcing consult-omni - Show Notes
 #+author: Armin Darvish
-#+date: [2024-07-10 Tue]
+#+date: [2024-07-18 Thu]
+video link: [[https://www.youtube.com/watch?v=wNH2E7iT__c][Emacs consult-omni package: a powerful omni-search and launcher in emacs]]
+
 
 * Background
 
