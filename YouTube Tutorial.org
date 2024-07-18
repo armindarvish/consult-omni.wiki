@@ -5,16 +5,15 @@
 video link: [[https://www.youtube.com/watch?v=wNH2E7iT__c][Emacs consult-omni package: a powerful omni-search and launcher in emacs]]
 
 
-* Background
+* Background ([[https://youtu.be/wNH2E7iT__c?t=538][video link]])
 
 You can find the consult-omni package here: [[https://github.com/armindarvish/consult-omni][consult-omni]]
-
 
 I recommend watching the previous video on [[https://github.com/armindarvish/consult-web][consult-web]], as well. Here is a link to the video:
 [[https://www.youtube.com/watch?&v=7pDfyqBZwvo][Emacs consult-web package: Get  web search results as well as omni searches inside emacs!]]
 
 
-* Understanding the design
+* Understanding the design  ([[https://youtu.be/wNH2E7iT__c?t=670][video link]])
 Here are some important points to know about the package:
 
 *** dynamic v.s. static commands
@@ -156,7 +155,7 @@ Note that you can still use =consult-omni= commands as a shorthand for your favo
 (setq consult-omni-default-interactive-command #'consult-omni-omni)
 #+end_src
 
-* Various Sources
+* Various Sources ([[https://youtu.be/wNH2E7iT__c?t=2165][video link]])
 
 Can see a list of all sources on the Repo's README: [[https://github.com/armindarvish/consult-omni][consult-omni]]
 
@@ -165,10 +164,10 @@ Google, Brave, Wikipedia, elfeed, gptel ,...
 
 You can refer to the previous video on consult-web to see example of using these sources:
 
- [[https://www.youtube.com/watch?&v=7pDfyqBZwvo][Emacs consult-web package: Get  web search results as well as omni searches inside emacs!]]
+[[https://www.youtube.com/watch?&v=7pDfyqBZwvo][Emacs consult-web package: Get  web search results as well as omni searches inside emacs!]]
 
 ** Some New sources/Features
-*** Finding Local Files with async commands
+*** Finding Local Files with async commands ([[https://youtu.be/wNH2E7iT__c?t=2293][video link]])
 **** grep | ripgrep | ripgrep-all | git-grep
 
 We now have sources for =grep-like= commands similar to what is provided in core consult- package. Of note is the addition of =ripgrep-all=, which uses [[https://github.com/phiresky/ripgrep-all][ripgrep-all]] and allows searching inside PDFs, Office Documents, Zipped Folders, ...
@@ -214,7 +213,7 @@ There is also a new source for =manual pages= similar to =consult-man=:
 #+end_src
 
 
-*** GitHub
+*** GitHub ([[https://youtu.be/wNH2E7iT__c?t=2977][video link]])
 We have an adopted version of =consult-gh-search-repos= from my own [[https://github.com/armindarvish/consult-gh][consult-gh]] package.
 #+begin_src emacs-lisp
 (consult-gh-search-repos)
@@ -224,7 +223,7 @@ We have an adopted version of =consult-gh-search-repos= from my own [[https://gi
 (consult-omni-github "consult-omni")
 #+end_src
 
-*** Emails (mu4e | notmuch)
+*** Emails (mu4e | notmuch) ([[https://youtu.be/wNH2E7iT__c?t=3254][video link]])
 We also have an adopted version of my [[https://github.com/armindarvish/consult-mu][consult-mu]] package:
 
 #+begin_src emacs-lisp
@@ -244,7 +243,7 @@ I have also added support for notmuch which uses [[https://notmuchmail.org/notmu
 
 
 
-*** Notes
+*** Notes ([[https://youtu.be/wNH2E7iT__c?t=3418][video link]])
 
 Similar to what we had in consult-web, you can use [[https://github.com/mclear-tools/consult-notes][consult-notes]] from consult-omni, with addition of support for searching denote notes with consult-note. In addition I have added a new source called "Notes Search" with the interactive command =consult-omni-notes-search= that searches the contents of the note files using a grep-like command.
 
@@ -320,7 +319,7 @@ Furthermore, you can create a new note by selecting the minibuffer input itself:
 #+end_src
 
 
-*** Agenda
+*** Agenda ([[https://youtu.be/wNH2E7iT__c?t=3987][video link]])
 There is also a new source to support searching Org Agenda items, that can also interpret simple phrases like =today=, =tomorrow=, =next week=, etc.
 
 **** searching agenda items
@@ -392,7 +391,7 @@ New tasks can be made by selecting the minibuffer input itself (calls =org-captu
 (consult-omni-org-agenda "new item")
 #+end_src
 
-*** Calculators
+*** Calculators ([[https://youtu.be/wNH2E7iT__c?t=4683][video link]])
 ***** Emacs calc
 There is now a source to get results from Emacs' built-in calculator which uses the =calc-eval= function.
 ****** basic math
@@ -447,7 +446,7 @@ In addition, you can use the command line client of the [[https://github.com/nik
 #+end_src
 
 
-*** App Launcher
+*** App Launcher ([[https://youtu.be/wNH2E7iT__c?t=5603][video link]])
 There is a new command for launching desktop applications that works on both MacOS and Linux machines and combines features from the following separate packages into a more universal tool:
 
 - counsel-linux-apps in [[https://github.com/abo-abo/swiper][swiper]] by Oleh Krehel
@@ -492,7 +491,7 @@ There is also another interactive command to do =open with= on any file:
 #+end_src
 
 
-*** Dictionary
+*** Dictionary ([[https://youtu.be/wNH2E7iT__c?t=6251][video link]])
 
 We now support getting results from the emacs built-in =Dictionary= as well:
 
@@ -536,14 +535,14 @@ You can use the provided default predicate function (or define your own custom o
 #+end_src
 
 
-*** Invidious
+*** Invidious ([[https://youtu.be/wNH2E7iT__c?t=6691][video link]])
 This is an open source alternative front-end to YouTube without rate-limits that you can use to search YouTube videos. See https://invidious.io/ for more details.
 
 #+begin_src emacs-lisp
 (consult-omni-invidious)
 #+end_src
 
-*** Other Sources
+*** Other Sources ([[https://youtu.be/wNH2E7iT__c?t=6885][video link]])
 Note that some other sources (like ="YouTube Subscription"= , or ="Reddit Posts"=, ...) can be searched by using a work-around with elfeed. You can subscribe to YouTube or Reddit feeds on elfeed and then use the elfeed source in consult-omni to query those feeds. Take a look at the package [[https://github.com/karthink/elfeed-tube][elfeed-tube]] for examples on how to subscribe to YouTube channels in elfeed.
 
 **** elfeed
@@ -551,14 +550,14 @@ Note that some other sources (like ="YouTube Subscription"= , or ="Reddit Posts"
 (consult-omni-elfeed)
 #+end_src
 
-*** Browser-history (experimental)
+*** Browser-history (experimental) ([[https://youtu.be/wNH2E7iT__c?t=6991][video link]])
 We have support for using [[https://github.com/agzam/browser-hist.el][browser-hist.el]] by Ag Ibragimov to get results from browser's history, however be aware that the =browser-hist= can sometimes fail in accessing or searching the local database files of the browsers.
 
 #+begin_src emacs-lisp
 (consult-omni-browser-history)
 #+end_src
 
-* Other useful new features
+* Other useful new features ([[https://youtu.be/wNH2E7iT__c?t=7293][video link]])
 ** Actions on new items
 *** open search page on new items with web search
 
@@ -609,7 +608,7 @@ You can also use narrowing to narrow down the sources that you query. This allow
 (let ((consult-async-split-style 'comma))
 (consult-omni-multi))
 #+end_src
-* Some Tips for Installation & Configuration
+* Some Tips for Installation & Configuration ([[https://youtu.be/wNH2E7iT__c?t=7709][video link]])
 In the repo's README, I provide several examples of configs with different levels of details and complexity that you can use. See here: [[https://github.com/armindarvish/consult-omni?tab=readme-ov-file#drop-in-example-configs][Drop-in Example Configs]].
 
 Here are some more tips for setting things up:
@@ -663,7 +662,7 @@ For example in my setup, I use:
 (consult-omni-multi)
 #+end_src
 
-* Desktop Integration
+* Desktop Integration ([[https://youtu.be/wNH2E7iT__c?t=8593][video link]])
 Furthermore if you run Emacs as a server (i.e. [[https://www.emacswiki.org/emacs/EmacsAsDaemon][EmacsWiki: Emacs As Daemon]]), then you can use [[https://github.com/alphapapa/yequake][yequake]] to get on-demand frames anywhere on your desktop by using key shortcuts or gestures. Here are some simple examples on how to achieve that with custom functions (not using yequake).
 
 ** create an omni-search tool
@@ -787,7 +786,7 @@ and the script to call the function in the terminal:
 emcasclient --eval "(consult-omni-demo-launcher)"
 #+end_src
 
-* Extending Sources
+* Extending Sources ([[https://youtu.be/wNH2E7iT__c?t=9245][video link]])
 *** Simple Example
 **** make a new source
 
