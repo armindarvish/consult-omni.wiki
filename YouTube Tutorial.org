@@ -1,0 +1,1197 @@
+#+PROPERTIES: header-args:emacs-lisp :results none :lexical t :mkdirp yes :link yes
+
+#+title: announcing consult-omni - Show Notes
+#+author: Armin Darvish
+#+date: [2024-07-10 Tue]
+
+* Background
+
+You can find the consult-omni package here: [[https://github.com/armindarvish/consult-omni][consult-omni]]
+
+
+I recommend watching the previous video on [[https://github.com/armindarvish/consult-web][consult-web]], as well. Here is a link to the video:
+[[https://www.youtube.com/watch?&v=7pDfyqBZwvo][Emacs consult-web package: Get  web search results as well as omni searches inside emacs!]]
+
+
+* Understanding the design
+Here are some important points to know about the package:
+
+*** dynamic v.s. static commands
+
+By default, you will see two different types of =interactive commands= for each source:
+
+- static commands
+
+  _Two_ =Static= Minibuffer Completing Read:
+  1- Gets a *search term* (with or without autosuggestion)
+  2- Get *search results* for candidates
+
+  Results can be narrowed down by a filter (e.g. by orderless), but cannot be recalculated (e.g. for a new search term)
+
+- dynamic commands:
+
+  _One_ =Dynamic= Minibuffer Completing Read:
+  1- Get a search term and dynamically updates the results
+
+
+
+*** async v.s. sync
+In addition, in consult-omni, we have improved the collection process, so we so not have to block Emacs process when waiting for items to arrive because depending on the source, it may take a long time to get results for a given search term. For example, web searches require sending a web request to a server and collecting and parsing responses. Depending on the server, number of hits, network speed, ... this may take milliseconds up to even several seconds. Therefore, it is preferable to run such request as an =asynchronous= process (a.k.a. without blocking Emacs process).
+
+Here are examples to see the difference
+
+**** consult-web-scholar v.s. consult-omni-scholar
+
+- =sync= process in consult-web
+#+begin_src emacs-lisp
+(consult-web-scholar "quantum sensors -- --count 200")
+#+end_src
+
+- =async= process in consult-omni
+#+begin_src emacs-lisp
+(consult-omni-scholar "quantum sensors -- --count 500")
+#+end_src
+
+
+This means that we can run omni-search with multiple sources even if one source would return thousands of results.
+
+- example with grep:
+#+begin_src emacs-lisp
+(consult-omni-grep "emacs -- :dir ~/")
+#+end_src
+
+- example with grep in a multi-source search (and different orders of sources)
+
+#+begin_src emacs-lisp
+(consult-omni-multi "emacs -- :dir ~/" nil '("gptel" "Wikipedia" "Brave" "grep"))
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-multi "emacs -- :dir ~/" nil '("grep" "gptel" "Wikipedia" "Brave"))
+#+end_src
+
+- let's see another example without grouping to see the order of arrival.
+#+begin_src emacs-lisp
+(consult-omni-multi "emacs -- :n 3" nil '("GitHub" "Brave" "gptel" "Wikipedia"))
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-multi "emacs -- :n 3 :g nil" nil '("GitHub" "Brave" "gptel" "Wikipedia"))
+#+end_src
+
+
+*** multi-source collections
+Unlike consult-web, in consult-omni, we no longer provide extra interactive commands for multi-source searches. Instead we have modified =consult-omni-multi=, so the users can define their own custom interactive commands that fit their work flow.
+
+Here are some examples:
+
+**** scholar
+#+begin_src emacs-lisp
+(defun consult-omni-scholar (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (consult-omni-multi initial "🎓 " '("PubMed" "Scopus" "Consult Notes Reference Roam Nodes" "Consult Notes Zettel Roam Nodes" "gptel") no-callback args))
+#+end_src
+
+**** local
+#+begin_src emacs-lisp
+(defun consult-omni-local (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (consult-omni-multi initial "[consult-omni-local] Search:" '("ripgrep-all" "mdfind" "Notes Search" "Apps") no-callback args))
+#+end_src
+
+
+**** web
+#+begin_src emacs-lisp
+(defun consult-omni-web (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (consult-omni-multi initial "󰾔 : " '("gptel" "Brave" "elfeed" "Wikipedia" "GitHub" "Invidious") no-callback args))
+#+end_src
+
+
+
+***** let binding can sometimes be useful (e.g. for consult-async-split style)
+
+#+begin_src emacs-lisp
+(defun consult-omni-web (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (let ((consult-async-split-style 'comma))
+  (consult-omni-multi initial "󰾔 : " '("gptel" "Brave" "elfeed" "Wikipedia" "GitHub" "Invidious") no-callback args)))
+#+end_src
+
+
+
+**** emacs
+
+#+begin_src emacs-lisp
+(defun consult-omni-emacs (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (consult-omni-multi initial "[consult-omni-emacs] Search: " '("mu4e" "Org Agenda" "Notes Search" "Buffer") no-callback args))
+#+end_src
+
+**** omni
+#+begin_src emacs-lisp
+(defun consult-omni-omni (&optional initial no-callback &rest args)
+  "Interactive omni search."
+
+  (interactive "P")
+  (consult-omni-multi initial "consult-omni-local" '("gptel" "Brave" "Wikipedia" "ripgrep-all" "mdfind" "Notes Search" "Apps" "calc" "agenda") no-callback args))
+#+end_src
+
+**** default
+
+Note that you can still use =consult-omni= commands as a shorthand for your favorite interactive command by setting =consult-omni-default-interactive-command=:
+
+#+begin_src emacs-lisp
+(setq consult-omni-default-interactive-command #'consult-omni-omni)
+#+end_src
+
+* Various Sources
+
+Can see a list of all sources on the Repo's README: [[https://github.com/armindarvish/consult-omni][consult-omni]]
+
+** Previous sources from consult-web
+Google, Brave, Wikipedia, elfeed, gptel ,...
+
+You can refer to the previous video on consult-web to see example of using these sources:
+
+ [[https://www.youtube.com/watch?&v=7pDfyqBZwvo][Emacs consult-web package: Get  web search results as well as omni searches inside emacs!]]
+
+** Some New sources/Features
+*** Finding Local Files with async commands
+**** grep | ripgrep | ripgrep-all | git-grep
+
+We now have sources for =grep-like= commands similar to what is provided in core consult- package. Of note is the addition of =ripgrep-all=, which uses [[https://github.com/phiresky/ripgrep-all][ripgrep-all]] and allows searching inside PDFs, Office Documents, Zipped Folders, ...
+
+***** grep
+#+begin_src emacs-lisp
+(consult-grep)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-grep)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-grep "consult -- :g file")
+#+end_src
+***** ripgrep-all
+#+begin_src emacs-lisp
+(consult-omni-ripgrep-all "Hello World")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-ripgrep-all "consult")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-ripgrep-all "quantum sensors -- :dir ./examples/pdfs/")
+#+end_src
+
+**** find | fd | locate | mdfind
+We also have sources for other command-line programs such as /find/, /fd/, ...
+#+begin_src emacs-lisp
+(consult-omni-mdfind "consult")
+#+end_src
+
+**** man
+There is also a new source for =manual pages= similar to =consult-man=:
+
+#+begin_src emacs-lisp
+(consult-omni-man "emacsclient")
+#+end_src
+
+
+*** GitHub
+We have an adopted version of =consult-gh-search-repos= from my own [[https://github.com/armindarvish/consult-gh][consult-gh]] package.
+#+begin_src emacs-lisp
+(consult-gh-search-repos)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-github "consult-omni")
+#+end_src
+
+*** Emails (mu4e | notmuch)
+We also have an adopted version of my [[https://github.com/armindarvish/consult-mu][consult-mu]] package:
+
+#+begin_src emacs-lisp
+(consult-mu "consult-web")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-mu4e "consult-web")
+#+end_src
+
+I have also added support for notmuch which uses [[https://notmuchmail.org/notmuch-emacs/][notmuch-emacs]] package.
+
+#+begin_src emacs-lisp
+(consult-omni-notmuch "consult-web")
+#+end_src
+
+
+
+*** Notes
+
+Similar to what we had in consult-web, you can use [[https://github.com/mclear-tools/consult-notes][consult-notes]] from consult-omni, with addition of support for searching denote notes with consult-note. In addition I have added a new source called "Notes Search" with the interactive command =consult-omni-notes-search= that searches the contents of the note files using a grep-like command.
+
+**** consult-notes
+#+begin_src emacs-lisp
+(consult-omni-consult-notes-org "macos")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-consult-notes-zettel-roam-nodes "emacs")
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-consult-notes-denote "example")
+#+end_src
+
+
+
+**** notes search
+A simple *grep* command with list of files and directories
+
+#+begin_src emacs-lisp
+(consult-notes-search-in-all-notes)
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-notes-files (list (expand-file-name org-directory)
+                                     (expand-file-name org-roam-directory)
+                                     (expand-file-name denote-directory)
+                                      ))
+#+end_src
+
+
+#+begin_src emacs-lisp
+(setq consult-omni-notes-backend-command "grep")
+(consult-omni-notes-search "emacs")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-notes-search "GNU Emacs")
+#+end_src
+
+Can use =grep=, =ripgrep=, or =ripgrep-all= back-ends
+#+begin_src emacs-lisp
+(setq consult-omni-notes-backend-command "rga")
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-notes-search "GNU Emacs")
+#+end_src
+
+
+**** creating new notes
+Furthermore, you can create a new note by selecting the minibuffer input itself:
+
+#+begin_src emacs-lisp
+(consult-omni-notes-search "a novel note")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(setq consult-omni--notes-new-func #'consult-omni--notes-new-capture-org-roam)
+
+(consult-omni-notes-search "a novel note")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni--notes-new-func #'consult-omni--notes-new-create-denote)
+
+(consult-omni-notes-search "a novel note")
+#+end_src
+
+
+*** Agenda
+There is also a new source to support searching Org Agenda items, that can also interpret simple phrases like =today=, =tomorrow=, =next week=, etc.
+
+**** searching agenda items
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda)
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda "youtube")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-org-agenda-transform-prefix nil)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda "today")
+#+end_src
+
+
+
+#+begin_src emacs-lisp
+(setq consult-omni-org-agenda-transform-prefix "?")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda "today")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda "?around today")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-org-agenda-number-of-days-around 1)
+(consult-omni-org-agenda "?around today")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-org-agenda-number-of-days-around 14)
+(consult-omni-org-agenda "?around 1 week ago")
+#+end_src
+
+|---------------------------------------------+-----------------------------------------------|
+| Phrase                                      | Meaning                                       |
+|---------------------------------------------+-----------------------------------------------|
+| yesterday                                   | yesterday                                     |
+| today                                       | today                                         |
+| tomorrow                                    | tomorrow                                      |
+| this/next/last week                         | The current/next/previous week (Sun-Fri)      |
+| this/next/last work week                    | The current/next/previous work week (Mon-Fri) |
+| this/next/last month                        | The current/next/previous calendar month      |
+| this/next/last year                         | The current/next/previous calendar year       |
+| %d day(s)/week(s)/month(s)/year(s) ago      | %d days/weeks/months/years  ago               |
+| %d day(s)/week(s)/month(s)/year(s) from now | %d days/weeks/months/years from now           |
+| around date (phrase)                        | +/- 7 (customizable) days from date (phrase)  |
+|---------------------------------------------+-----------------------------------------------|
+
+
+**** new items open org capture
+
+New tasks can be made by selecting the minibuffer input itself (calls =org-capture=)
+
+#+begin_src emacs-lisp
+(consult-omni-org-agenda "new item")
+#+end_src
+
+*** Calculators
+***** Emacs calc
+There is now a source to get results from Emacs' built-in calculator which uses the =calc-eval= function.
+****** basic math
+#+begin_src emacs-lisp
+(setq consult-omni-calc-regexp-pattern nil)
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-calc)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-multi nil nil '("calc" "wikipedia" "gptel" "Brave"))
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-calc-regexp-pattern "^=\\(.*\\)?")
+#+end_src
+
+
+
+
+#+begin_src emacs-lisp
+(consult-omni-multi nil nil '("calc" "wikipedia" "gptel" "Brave"))
+#+end_src
+
+
+****** more complex math
+#+begin_src emacs-lisp
+(consult-omni-calc "=integ(x^2, x, 0, a)")
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-multi "=integ(x^2, x, 0, a)" nil '("calc" "wikipedia" "gptel" "Brave"))
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-calc "=$1*$2 -- :$ \"((display-pixel-width) (display-pixel-height))\"")
+#+end_src
+****** conversion
+#+begin_src emacs-lisp
+(consult-omni-calc "=50degF -- :c degC")
+#+end_src
+
+***** numi-cli
+In addition, you can use the command line client of the [[https://github.com/nikolaeu/numi][numi]] package for getting calculator results and unit conversions from prompts that use natural language (e.g. ="10 plus 2"=, ="10F to C"=, ="20USD to Euro"=,...)
+
+#+begin_src emacs-lisp
+(consult-omni-numi)
+#+end_src
+
+
+*** App Launcher
+There is a new command for launching desktop applications that works on both MacOS and Linux machines and combines features from the following separate packages into a more universal tool:
+
+- counsel-linux-apps in [[https://github.com/abo-abo/swiper][swiper]] by Oleh Krehel
+- [[https://github.com/d12frosted/counsel-osx-app][counsel-osx-app]] by Boris Buliga
+- [[https://github.com/SebastienWae/app-launcher][app-launcher]] by SebastienWae
+- [[https://github.com/garberw/openwith][openwith]] by garberw
+
+***** launch apps (on Linux or MacOS)
+
+#+begin_src emacs-lisp
+(consult-omni-apps)
+#+end_src
+
+
+Note that for a more classic launcher view, you can do:
+#+begin_src emacs-lisp
+(consult-omni-apps-static ".*")
+#+end_src
+
+Or you can do:
+#+begin_src emacs-lisp
+(consult-omni-apps ".*#")
+#+end_src
+note that with the later dynamic command, you won't get sorting based on history (i.e. putting the latest selections on top), but using the static command allows sorting by history if you have that setup (i.e. by using [[https://github.com/oantolin/orderless][orderless]])
+
+***** open in find-file, finder, open in terminal, ...
+There are also some useful embark actions specifically for apps. Call the following command and use embark actions to open the file location in terminal or with find-file, ....
+
+#+begin_src emacs-lisp
+(consult-omni-apps)
+#+end_src
+
+***** open-with
+There is also another interactive command to do =open with= on any file:
+
+#+begin_src emacs-lisp
+(consult-omni-open-with-app)
+#+end_src
+
+#+begin_src emacs-lisp
+(keymap-set embark-file-map "X" #'consult-omni-open-with-app)
+#+end_src
+
+
+*** Dictionary
+
+We now support getting results from the emacs built-in =Dictionary= as well:
+
+#+begin_src emacs-lisp
+(setq consult-omni-dict-predicate nil)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-dictionary)
+#+end_src
+
+
+You can use the provided default predicate function (or define your own custom one) for restricting querying the Dictionary, so you don't get Dictionary results for every search you run. For example in the function below, we limit the dictionary results to search queries that start with the phrase: ="define "=:
+
+#+begin_src emacs-lisp
+(setq consult-omni-dict-predicate #'consult-omni-dict-default-pred-func)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-dictionary "omnipotent")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-dict-number-of-lines nil)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-dictionary "define omnipotent")
+#+end_src
+
+#+begin_src emacs-lisp
+(setq consult-omni-dict-number-of-lines 1)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-dictionary "define omnipotent")
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-dictionary "define nove")
+#+end_src
+
+
+*** Invidious
+This is an open source alternative front-end to YouTube without rate-limits that you can use to search YouTube videos. See https://invidious.io/ for more details.
+
+#+begin_src emacs-lisp
+(consult-omni-invidious)
+#+end_src
+
+*** Other Sources
+Note that some other sources (like ="YouTube Subscription"= , or ="Reddit Posts"=, ...) can be searched by using a work-around with elfeed. You can subscribe to YouTube or Reddit feeds on elfeed and then use the elfeed source in consult-omni to query those feeds. Take a look at the package [[https://github.com/karthink/elfeed-tube][elfeed-tube]] for examples on how to subscribe to YouTube channels in elfeed.
+
+**** elfeed
+#+begin_src emacs-lisp
+(consult-omni-elfeed)
+#+end_src
+
+*** Browser-history (experimental)
+We have support for using [[https://github.com/agzam/browser-hist.el][browser-hist.el]] by Ag Ibragimov to get results from browser's history, however be aware that the =browser-hist= can sometimes fail in accessing or searching the local database files of the browsers.
+
+#+begin_src emacs-lisp
+(consult-omni-browser-history)
+#+end_src
+
+* Other useful new features
+** Actions on new items
+*** open search page on new items with web search
+
+There is now the ability to go to the source search engine (like Brave, Bing, Google, ...) by selecting the minibuffer input itself. Furthermore, in multi-source searches, if you select the minibuffer input itself, you get to choose a search engine (or can use a default one defined by the custom variable =consult-omni-default-search-engine=) to get results directly in your web browser instead of waiting for results in Emacs.
+
+#+begin_src emacs-lisp
+(consult-omni-brave)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-bing)
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-duckduckgo-api)
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-multi)
+#+end_src
+
+
+
+#+begin_src emacs-lisp
+(setq consult-omni-default-search-engine "Perplexity")
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-multi)
+#+end_src
+
+
+
+
+** Narrowing
+*** narrowing now works nicely
+
+You can also use narrowing to narrow down the sources that you query. This allows using =consult-omni-multi= as the default starting point for all your searches and then using consult narrow down if you want to get results from a specific source.
+
+#+begin_src emacs-lisp
+(consult-omni-multi)
+#+end_src
+
+#+begin_src emacs-lisp
+(let ((consult-async-split-style 'comma))
+(consult-omni-multi))
+#+end_src
+* Some Tips for Installation & Configuration
+In the repo's README, I provide several examples of configs with different levels of details and complexity that you can use. See here: [[https://github.com/armindarvish/consult-omni?tab=readme-ov-file#drop-in-example-configs][Drop-in Example Configs]].
+
+Here are some more tips for setting things up:
+*** Start with only loading a handful of sources for testing
+#+begin_src emacs-lisp
+;; Only load wikipedia source
+(setq consult-omni-sources-modules-to-load (list 'consult-omni-wikipedia))
+
+(consult-omni-sources-load-modules)
+#+end_src
+
+*** Be aware of the requirements and set-up for each source
+Go over the sources you use and understand their requirements and configuration:
+
+- For example:
+  =consult-omni-notmuch= depends on [[https://notmuchmail.org/notmuch-emacs/#index2h2][emacs notmuch]] package!
+  =consult-omni-numi= requires [[https://numi.app/][numi-cli]]
+  =consult-omni-brave= won't work without an API key
+
+*** Define new commands
+Add new interactive commands as fits your work flow:
+#+begin_src emacs-lisp
+(defun consult-omni-scholar (&optional initial no-callback &rest args)
+  "Interactive “multi-source acadmic literature” search."
+
+  (interactive "P")
+  (consult-omni-multi initial "🎓 " '("PubMed" "Scopus" "Consult Notes Reference Roam Nodes" "Consult Notes Zettel Roam Nodes" "gptel") no-callback args))
+#+end_src
+#+begin_src emacs-lisp
+(defun consult-omni-autosuggest-at-point ()
+  (interactive)
+  (let ((input (or (thing-at-point 'url) (thing-at-point 'filename) (thing-at-point 'symbol) (thing-at-point 'sexp) (thing-at-point 'word))))
+    (when (and (minibuffer-window-active-p (selected-window))
+               (equal (substring input 0 1) (consult--async-split-initial nil)))
+      (setq input (substring input 1)))
+    (consult-omni-brave-autosuggest input)
+    ))
+#+end_src
+
+autosuggest
+
+*** Set Key bindings accordingly
+
+For example in my setup, I use:
+
+- "M-" keys for changing sources, queries, ...
+- "C-" keys for interaction with candidates
+- "s-" keys for completion
+
+#+begin_src emacs-lisp
+(consult-omni-multi)
+#+end_src
+
+* Desktop Integration
+Furthermore if you run Emacs as a server (i.e. [[https://www.emacswiki.org/emacs/EmacsAsDaemon][EmacsWiki: Emacs As Daemon]]), then you can use [[https://github.com/alphapapa/yequake][yequake]] to get on-demand frames anywhere on your desktop by using key shortcuts or gestures. Here are some simple examples on how to achieve that with custom functions (not using yequake).
+
+** create an omni-search tool
+#+begin_src emacs-lisp
+(defun consult-omni-demo-omni ()
+  (interactive)
+  (let* ((width (floor (* 0.6 (display-pixel-width))))
+         (height (floor (* 0.6 (display-pixel-height))))
+         (left  (floor (* 0.2 (display-pixel-width))))
+         (top (floor (* 0.2 (display-pixel-height))))
+         (params `((name . "demo-omni")
+                   (width . ,(cons 'text-pixels width))
+                   (height . ,(cons 'text-pixels height))
+                   (left . ,left)
+                   (top . ,top)
+                   (minibuffer . t)))
+         (frame (make-frame params)))
+    (with-selected-frame frame
+      (select-frame-set-input-focus frame)
+      (consult-omni-multi))))
+#+end_src
+
+*** let's add a minimal starting dashboard frame as well
+
+Note that some of the code below is specific to my setup (for example turning =display-line-numbers-mode= off or setting =fill-clolumn= width, etc.
+
+You can also take a look at [[https://github.com/ichernyshovvv/enlight][enlight]] for simple custom dashboard buffers.
+
+#+begin_src emacs-lisp
+(defun consult-omni-demo-omni ()
+  (interactive)
+  (let* ((width (floor (* 0.8 (display-pixel-width))))
+         (height (floor (* 0.8 (display-pixel-height))))
+         (left  (floor (* 0.1 (display-pixel-width))))
+         (top (floor (* 0.1 (display-pixel-height))))
+         (params `((name . "demo-omni")
+                   (width . ,(cons 'text-pixels width))
+                   (height . ,(cons 'text-pixels height))
+                   (left . ,left)
+                   (top . ,top)
+                   (alpha . (0.98 0.85))
+                   (minibuffer . t)))
+         (frame (make-frame params)))
+    (with-selected-frame frame
+      (select-frame-set-input-focus frame)
+      (let* ((buffer (get-buffer-create "consult-omni-dashbaord")))
+        (switch-to-buffer buffer)
+        (setq-local fill-column 80)
+        (display-line-numbers-mode -1)
+        (erase-buffer)
+        (insert "\n\n\n\n\n\n\n\n\n\n")
+        (insert "\n\n\n")
+        (insert (concat (propertize "What you " 'face 'font-lock-function-call-face)
+                        (propertize "seek" 'face 'font-lock-variable-name-face)
+                (propertize " is seeking you!" 'face 'font-lock-function-call-face)))
+        (insert (concat "\n\n"
+                        (propertize "preview:" 'face 'font-lock-doc-face)
+                        "\s\s"
+                        (propertize "C-o" 'face 'font-lock-type-face)
+                        "\s\s\s\s\s\s\s\s"
+                        (propertize "narrow:" 'face 'font-lock-doc-face)
+                        "\s\s"
+                        (propertize "M-o" 'face 'font-lock-type-face)
+                        "\s\s\s\s\s\s\s\s"
+                        (propertize "move:" 'face 'font-lock-doc-face)
+                        "\s\s"
+                        (propertize "C- j k h l" 'face 'font-lock-type-face)))
+        (save-excursion
+          (center-line -3))
+        (recenter nil t)
+        (text-scale-set 1.4)
+        (setq-local cursor-type '(nil))
+        (setq-local evil-normal-state-cursor '(nil))
+        (setq-local evil-insert-state-cursor '(nil))
+        (delete-other-windows)
+        (redisplay)
+        (consult-omni-multi)))))
+#+end_src
+
+
+
+Here is the script to call the function above from the terminal. note that we do not make a new frame because the function we evaluate will create a frame itself.
+
+#+begin_src shell
+emcasclient --eval "(consult-omni-demo-omni)"
+#+end_src
+
+
+** create a launcher
+Here is an example for a launcher. note the =(minibuffer . only)= and also the =(unwind-protect...)= sections in the code:
+
+#+begin_src emacs-lisp
+(defun consult-omni-demo-launcher ()
+(interactive)
+(let* ((resize-mini-frames #'yequake-fit-frame-vertically)
+       (vertico-count 30)
+       (width (floor (* 0.8 (display-pixel-width))))
+       (height (floor (* 0.8 (display-pixel-height))))
+       (left  (floor (* 0.1 (display-pixel-width))))
+       (top (floor (* 0.1 (display-pixel-height))))
+       (params `((name . "demo-omni")
+                (width . ,(cons 'text-pixels width))
+                (height . ,(cons 'text-pixels height))
+                (left . ,left)
+                (top . ,top)
+                (minibuffer . only)))
+        (frame (make-frame params)))
+      (with-selected-frame frame
+        (select-frame-set-input-focus (selected-frame))
+        (unwind-protect
+            (progn (consult-omni-apps-static ".*" (propertize "  " 'face 'consult-omni-path-face))
+                   nil)
+          (progn
+            (when (frame-live-p frame) (delete-frame frame))
+            nil)))))
+#+end_src
+
+
+and the script to call the function in the terminal:
+#+begin_src shell
+emcasclient --eval "(consult-omni-demo-launcher)"
+#+end_src
+
+* Extending Sources
+*** Simple Example
+**** make a new source
+
+You can use the macro =consult-omni-define-source= to make new sources (i.e. define new interactive commands for a source). The simplest form would look like this:
+
+#+begin_src emacs-lisp
+;; Define a Demo Source
+(consult-omni-define-source "Demo"
+                            :type 'sync
+                            :request #'consult-omni--demo-fetch-results)
+#+end_src
+
+**** request function (collects a list of candidates)
+You can then define a collector function (which takes the input and returns the candidates) and add other functions for previewing or opening candidates. Here are examples that add more complexity in a step-by-step approach:
+
+***** simple list of buffer
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results ()
+  (mapcar #'buffer-name (buffer-list)))
+#+end_src
+
+
+***** add input matching
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+  (delq nil (mapcar (lambda (buffer) (if (string-match (format ".*%s.*" input) (buffer-name buffer)) (buffer-name buffer) nil)) (buffer-list))
+  ))
+
+#+end_src
+
+***** add format
+
+#+begin_src emacs-lisp :lexical t
+(defun consult-omni--demo-fetch-results (input &rest args)
+  (delq nil (mapcar
+             (lambda (buffer)
+               (if (string-match (format ".*%s.*" input) (buffer-name buffer))
+                   (let* ((name (propertize (format "%s" (buffer-name buffer)) 'face 'consult-omni-default-face))
+                         (mode (propertize (format "%s" (buffer-local-value 'major-mode buffer)) 'face 'consult-omni-domain-face)))
+                   (format "%s\t%s" name mode))
+                 nil))
+             (buffer-list))
+  ))
+#+end_src
+
+
+***** add callback action
+
+- We need to add text-properties to the candidate string for looking up actions
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+  (delq nil (mapcar
+             (lambda (buffer)
+               (if (string-match (format ".*%s.*" input) (buffer-name buffer))
+                   (let* ((name (propertize (format "%s" (buffer-name buffer)) 'face 'consult-omni-default-face))
+                         (mode (propertize (format "%s" (buffer-local-value 'major-mode buffer)) 'face 'consult-omni-domain-face))
+                         (dir (propertize (format "%s" (buffer-local-value 'default-directory buffer)) 'face 'consult-omni-path-face)))
+                   (propertize (format "%s\t%s\s\s%s" name mode dir) :source "Demo" :buffer (get-buffer buffer) :mode mode :dir dir))
+                 nil))
+             (buffer-list))
+  ))
+#+end_src
+
+
+- make a callback function
+#+begin_src emacs-lisp
+(defun consult-omni--demo-callback (cand)
+  (if-let ((buffer (get-text-property 0 :buffer cand)))
+      (switch-to-buffer buffer)))  ;;probably better to use (funcall #'consult-buffer-action buffer)
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "Demo"
+                            :type 'sync
+                            :request #'consult-omni--demo-fetch-results
+                            :on-callback #'consult-omni--demo-callback)
+#+end_src
+
+
+***** add preview
+#+begin_src emacs-lisp
+(defun consult-omni--demo-preview (cand)
+  (if-let ((buffer (get-text-property 0 :buffer cand)))
+    (funcall (consult--buffer-preview) 'preview buffer)))
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "Demo"
+                            :type 'sync
+                            :request #'consult-omni--demo-fetch-results
+                            :on-callback #'consult-omni--demo-callback
+                            :on-preview #'consult-omni--demo-preview
+                            :lookup #'consult-omni--lookup-function
+                            :preview-key "C-o")
+#+end_src
+
+***** add callback function for new items
+#+begin_src emacs-lisp
+(defun consult-omni--demo-new (cand)
+  (switch-to-buffer (get-buffer-create cand)))
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "Demo"
+                            :type 'sync
+                            :request #'consult-omni--demo-fetch-results
+                            :on-callback #'consult-omni--demo-callback
+                            :on-preview #'consult-omni--demo-preview
+                            :on-new #'consult-omni--demo-new
+                            :lookup #'consult-omni--lookup-function
+                            :preview-key "C-o")
+#+end_src
+
+
+*** More Advanced Examples
+For a more general case, you can follow the steps below to make your custom sources:
+**** Define necessary variables (e.g. API keys)
+Define variables that are needed for your source (either for customization or for using in the functions,...)
+**** Define a collector function
+Similar to what we did for the demo above, go step by step and define a collector function that takes the input from the user and collects results including parsing and formatting. Note that depending on the source, you may need to use a different type (=sync=, =dynamic=, or =async=) for consult-omni to handle the collection correctly.
+
+Collector functions generally do these steps:
+1. parse the input (e.g. =minibuffer's content=) to get search term and parameters (e.g. count, page, ...)
+2. use search term and parameters to build the right target (e.g. URL parameters, local elisp variables, ...). Here are some specific examples:
+  + URL with parameter for API calls
+  + set model and back-end for gptel
+  + set filters, counts, ... for elfeed
+  + set correct paths for grep
+3. run elisp function to get results
+  + =sync source=: takes input argument and returns a list of *formatted* candidates
+  + =dynamic source=: takes input =as well as a callback function= and passes a list of *formatted* =arriving= candidates to this =callback function=
+  + =async source=: takes input and returns a list of command line arguments that can be run to collect candidates. Then each line of the result is passed to a transform function for formatting before adding it to the minibuffer candidate list.
+
+Here are some more in=depth examples to understand the differences:
+***** understanding sync v.s. dynamic v.s. async
+****** sync source
+#+begin_src emacs-lisp
+(let ((result))
+  (setq result (mapcar #'buffer-name (buffer-list)))
+result)
+#+end_src
+****** dynamic source
+
+Here is an example to understand arrival of results in async processes:
+******* sync url-retrieve
+Let's query Wikipedia for ="emacs"=
+#+begin_src emacs-lisp  :results verbatim drawer
+(url-retrieve-synchronously "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=emacs")
+#+end_src
+
+
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((result)
+      (url "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=emacs"))
+  (with-current-buffer (url-retrieve-synchronously url) (setq result (buffer-string)))
+result)
+#+end_src
+
+******* async url-retrieve
+
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((result)
+      (url "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=emacs"))
+  (url-retrieve url (lambda (&rest args) (setq result (buffer-string))))
+result)
+#+end_src
+
+
+
+
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((result)
+      (url "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=emacs"))
+  (url-retrieve url (lambda (&rest args) (setq result (buffer-string))))
+(sit-for 1)
+result)
+#+end_src
+
+
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((result)
+      (url "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=emacs"))
+  (url-retrieve url (lambda (&rest args) (setq result (buffer-string))))
+  (with-timeout (30 (message "url-retrieve timed out!")) (while (not result) (sit-for 0.05)))
+result)
+#+end_src
+
+
+******* Let's try to make an async collector function
+
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+  (let ((result)
+        (url (concat  "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=" input)))
+    (url-retrieve url (lambda (&rest args) (setq result (buffer-string))))
+(with-timeout (30 (message "url-retrieve timed out!")) (while (not result) (sit-for 0.05)))
+(list result))
+)
+#+end_src
+
+******* let's do some clean up and formatting
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+  (let ((result)
+        (url (concat  "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=" input)))
+    (url-retrieve url (lambda (&rest args)
+                        (goto-char url-http-end-of-headers)
+                        (let* ((data (json-parse-buffer :object-type 'plist))
+                               (raw-results (map-nested-elt data '(:query :search))))
+                               (setq result (mapcar (lambda (item )
+                                                      (let* ((title (propertize (plist-get item :title) 'face 'consult-omni-engine-title-face))
+                                                             (snippet (propertize (substring (plist-get item :snippet) 0 50) 'face 'consult-omni-snippet-face))
+                                                             (target-url (propertize (concat "https://wikipedia.org/" (string-replace " " "_" title)) 'face 'consult-omni-path-face)))
+                                                        (propertize (concat title "\t" snippet "\t" target-url) :source "Demo" :title title :snippet snippet :url target-url)))
+                                                    raw-results)))))
+(with-timeout (30 (message "url-retrieve timed out!")) (while (not result) (sit-for 0.05)))
+result))
+#+end_src
+
+******* But that is not exactly async!
+Instead of running a timer and waiting for results, we would want the callback function inside url-retrieve to add the arriving items to the minibuffer candidate list when they arrive.
+
+#+begin_src emacs-lisp :lexical t
+(cl-defun consult-omni--demo-fetch-results (input &rest args &key callback &allow-other-keys)
+(let ((url (concat  "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=" input)))
+    (url-retrieve url (lambda (&rest args)
+                        (goto-char url-http-end-of-headers)
+                        (let* ((data (json-parse-buffer :object-type 'plist))
+                               (raw-results (map-nested-elt data '(:query :search)))
+                               (formatted-results (mapcar (lambda (item )
+                                                      (let* ((title (propertize (plist-get item :title) 'face 'consult-omni-engine-title-face))
+                                                             (snippet (propertize (substring (plist-get item :snippet) 0 50) 'face 'consult-omni-snippet-face))
+                                                             (target-url (propertize (concat "https://wikipedia.org/" (string-replace " " "_" title)) 'face 'consult-omni-path-face)))
+                                                        (propertize (concat title "\t" snippet "\t" target-url) :source "Demo" :title title :snippet snippet :url target-url)))
+                                                    raw-results)))
+(funcall callback formatted-results))))))
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "Demo"
+                            :type 'dynamic
+                            :request #'consult-omni--demo-fetch-results
+                            :on-callback #'consult-omni--demo-callback
+                            :on-preview #'consult-omni--demo-preview
+                            :on-new #'consult-omni--demo-new
+                            :lookup #'consult-omni--lookup-function
+                            :preview-key "C-o")
+#+end_src
+
+Note that in the case of url-retrieve, the results arrive as one chunk, but for other cases, that may not be the case.
+
+****** async source
+
+******* running shell command synchronously
+#+begin_src emacs-lisp
+(shell-command-to-string "ls ./projects")
+#+end_src
+
+
+******* using call-process
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((buffer (generate-new-buffer "consult-omni-demo"))
+      (result))
+(with-current-buffer buffer
+  (call-process "ls" nil (current-buffer) nil "./projects")
+  (setq result (buffer-string)))
+result)
+#+end_src
+
+******* using start-process
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((buffer (generate-new-buffer "consult-omni-demo"))
+      (result))
+(start-process "consult-omni-demo" buffer "ls" "./projects")
+(with-current-buffer buffer
+(setq result (buffer-string)))
+result)
+#+end_src
+
+
+
+#+begin_src emacs-lisp :results verbatim drawer
+(let ((buffer (generate-new-buffer "consult-omni-demo"))
+      (result))
+(start-process "consult-omni-demo" buffer "ls" "./projects")
+(with-current-buffer buffer
+  (with-timeout (30 (message "process timed out!")) (while (or (not result) (string-empty-p result)) (sit-for 0.05)
+(setq result (buffer-string)))))
+result)
+#+end_src
+
+
+
+******* using async type
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+(list "ls" "./projects"))
+#+end_src
+
+
+#+begin_src emacs-lisp
+(defun consult-omni--demo-fetch-results (input &rest args)
+(list "ls" "./projects"))
+#+end_src
+
+#+begin_src emacs-lisp
+(defun consult-omni--demo-transform (files &optional query)
+  (delq nil (mapcar (lambda (file) (if (string-match (format ".*%s.*" query) file)
+                                       (let ((title (propertize file  'face 'consult-omni-domain-face))
+                                             (path (propertize (concat default-directory "/" file) 'face 'consult-omni-path-face)))
+                                       (propertize (concat file "\t" path) :source "Demo"))
+                                     nil))
+                    files)))
+#+end_src
+
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "Demo"
+                            :type 'async
+                            :request #'consult-omni--demo-fetch-results
+                            :transform #'consult-omni--demo-transform
+                            :on-callback #'consult-omni--demo-callback
+                            :on-preview #'consult-omni--demo-preview
+                            :on-new #'consult-omni--demo-new
+                            :lookup #'consult-omni--lookup-function
+                            :preview-key "C-o")
+#+end_src
+
+
+
+
+
+
+
+
+
+
+
+#+begin_src emacs-lisp
+(let ((result)
+        (url (concat  "https://wikipedia.org/w/api.php?&action=query&format=json&list=search&formatversion=2&prop=info&inprop=url&srwhat=text&srsearch=" "emacs")))
+    (url-retrieve url (lambda (&rest args)
+                        (goto-char url-http-end-of-headers)
+                        (let* ((data (json-parse-buffer :object-type 'plist))
+                               (raw-results (map-nested-elt data '(:query :search))))
+                               (setq result (mapcar (lambda (item )
+                                                      (let* ((title (plist-get item :title))
+                                                             (snippet (plist-get item :snippet))
+                                                             (target-url (concat "https://wikipedia.org/" (string-replace " " "_" title))))
+                                                        (propertize (concat title "\t" snippet) :source "Demo" :title title :snippet snippet :url target-url)))
+                                                    raw-results)))))
+
+(sit-for 1)
+result)
+#+end_src
+
+#+begin_src emacs-lisp
+(map-nested-elt my:test '(:query))
+#+end_src
+
+#+begin_src emacs-lisp
+(consult-omni--make-url-string consult-omni-wikipedia-api-url  '(("action" . "query")
+                         ("format" . "json")
+                         ("list" . "search")
+                         ("formatversion" . "2")
+                         ("prop" . "info")
+                         ("inprop" . "url")
+                         ("srwhat" . "text")
+                         ("srsearch" . "emacs")))
+#+end_src
+
+**** Define helper functions (for example for formatting candidates)
+Define functions for formatting candidates, callbacks, previews, ...
+**** Need Further Help?
+Look at =consult-omni-define-source=, documentation.
+
+#+begin_src emacs-lisp
+(consult-omni-define-source "name"
+                            :type 'sync 'dynamic 'async
+                            :request
+                            :transform
+                            :filter
+                            :on-setup
+                            :on-preview
+                            :on-return
+                            :on-exit
+                            :state
+                            :on-callback
+                            :on-new
+                            :require-match
+                            :interactive 'dynamic 'static 'both
+                            :lookup
+                            :group
+                            :narrow-char ?b
+                            :category
+                            :search-hist
+                            :select-hist
+                            :face
+                            :annotate
+                            :enabled
+                            :sort
+                            :predicate
+                            :preview-key
+                            :docstring)
+#+end_src
+
+In addition, in [[https://github.com/armindarvish/consult-omni/blob/main/consult-omni.org][consult-omni.org]] (as the single source of truth in literate programming) provides a good example on how to go about defining new sources.
